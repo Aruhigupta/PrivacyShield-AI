@@ -1,20 +1,16 @@
-# Local document processing
+# Local Document Processing Architecture
 
-The previous browser uploader and API agreed on a raw binary body. The extraction gap was in the PDF reader's use of embedded page text. A scanned page had no usable text layer, so the parser skipped it and rejected a document if every page was skipped. Mixed PDFs could return only their selectable pages.
+PrivacyShield AI processes uploaded files (`TXT`, `CSV`, `DOCX`, `PDF`, `PNG`, and `JPEG`) entirely in volatile memory on localhost without writing user documents or sensitive extracted text to disk.
 
-1. The browser posts file bytes to the loopback API. The filename is displayed in the workspace.
-2. The service validates the declared format and keeps raw bytes and rendered images in process memory. Native PDF text is read page by page with pypdf. For pages without text, or with sparse text and images, PDFium renders a bounded image for local OCR.
-3. RapidOCR uses bundled ONNX models and CPU inference. PDF rotation is applied during rendering. EXIF orientation is applied to uploaded images, and weak or sideways results can trigger right-angle retries. Page results are joined in source order with paragraph breaks between pages.
-4. The server streams page and OCR progress to the browser. Ready, failed, and cancelled imports leave a clear status. The existing editor and privacy review work on extracted text using the same workflow as pasted content.
+## Extraction Flow
 
-Run `setup.cmd` with Python 3.12 x64. The configured wheel versions are pypdfium2 5.15.2, Pillow 12.2.0, RapidOCR ONNX Runtime 1.4.4, and ONNX Runtime 1.32.0 for CPU inference. Setup downloads dependencies. Document processing runs offline after installation.
+1. **Streaming Intake & Format Verification:** The browser sends raw document bytes to `/api/documents/jobs` over loopback while retaining file metadata in client memory. Uploaded files are bounded to 5 MB, 80 PDF pages, 25 megapixels for images, and 40,000 extracted workspace characters.
+2. **Page-by-Page Hybrid PDF Strategy:** Native text layers are extracted per page first via `pypdf`. Pages containing usable selectable text skip OCR completely. Scanned pages, blank/damaged layers, or hybrid pages containing embedded image XObjects alongside headers trigger offline OCR and preserve both native and OCR-derived lines without duplication.
+3. **Isolated Memory-Guarded OCR Worker:** OCR executes inside a restartable CPU worker subprocess monitored by `psutil` RSS/private-memory limits and per-page deadlines (`28s`). On Windows, an in-memory persistent `Windows.Media.Ocr` session runs primary recognition with bundled `RapidOCR` (ONNX Runtime) as CPU fallback, plus orientation checks and bounding-box line/paragraph reconstruction.
+4. **Live Progressive Workspace Integration:** Extracted pages stream to the UI in source order and populate the **Original text** editor automatically without overwriting manual edits, while supporting cancellation and bounded retries for incomplete/failed pages.
 
-The OCR engine is tuned for printed text. Dense or faint scans, handwriting, embedded images alongside large blocks of selectable text, and complex layouts can require review. A page that could not be read is flagged. The app exports protected text as TXT. File, page and extracted-character limits are listed in the [README](../README.md).
+## Research Context Referenced in Product Copy
 
-## Research displayed on the homepage
-
-- IBM’s 2025 Cost of a Data Breach report gives USD 4.44 million as the global average cost across breaches studied. [IBM](https://www.ibm.com/think/x-force/2025-cost-of-a-data-breach-navigating-ai)
-- Cyberhaven’s Q2 2025 report gives a 34.8% sensitive share for corporate data entered into AI tools in its observed sample. The same report gives comparison values of 27.4% one year earlier and 10.7% two years earlier. [Cyberhaven report, p. 11](https://info.cyberhaven.com/hubfs/Content%20PDF/Cyberhaven%20Labs%20-%202025%20AI%20Adoption%20%26%20Risk%20Report.pdf#page=11)
-- India’s Press Information Bureau reported 22.68 lakh cybersecurity incidents in 2024 in its October 2025 briefing. The figure covers cybersecurity incidents across types. [Government of India, Press Information Bureau](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2176146)
-
-The homepage includes the existing independent evaluation of the detection engine. OCR import and detection on OCR output were tested separately with generated fixtures. [Held-out detection report](EVALUATION_HELD_OUT.md)
+- **IBM (2025):** *Cost of a Data Breach Report* — USD 4.44 million global average breach cost across studied incidents. [IBM Report](https://www.ibm.com/think/x-force/2025-cost-of-a-data-breach-navigating-ai)
+- **Cyberhaven Labs (Q2 2025):** *AI Adoption & Risk Report*, p. 11 — 34.8% sensitive share among corporate data entered into AI tools (vs. 27.4% in 2024 and 10.7% two years prior). [Cyberhaven Report](https://info.cyberhaven.com/hubfs/Content%20PDF/Cyberhaven%20Labs%20-%202025%20AI%20Adoption%20%26%20Risk%20Report.pdf#page=11)
+- **Government of India, Press Information Bureau (Oct 2025):** 22.68 lakh cybersecurity incidents reported across India in 2024 across incident categories. [PIB Release](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2176146)

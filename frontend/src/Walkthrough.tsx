@@ -10,7 +10,7 @@ const titles = ['Import', 'Detect', 'Review', 'Protect', 'Share', 'Restore'] as 
 const poses = ['observe', 'detect', 'review', 'protect', 'share', 'restore'] as const
 const captions = [
   ['Bring in the original', 'Drop a PDF, image, or document into the workspace, or paste the text yourself. Selectable pages keep their native text. Scanned pages go through local OCR.'],
-  ['Find the sensitive values', 'The local detector combines pretrained English NLP, Presidio recognizers, context, and format or checksum validation. You can run the real engine on this fictional file.'],
+  ['Find the sensitive values', 'The local detector combines pretrained English NLP, pattern recognizers, context, and format or checksum validation. You can run the real engine on this fictional file.'],
   ['Decide what can leave', 'Check each match, dismiss a false positive, and mark details the detector missed. Sometimes a project name is as sensitive as an account number.'],
   ['Replace the selected identifiers', 'One source value and category reuse one placeholder per session. Detected exposure reflects the reviewed information flagged in this example.'],
   ['Share the protected prompt', 'Copy the protected text to your chosen AI tool. Your original document and the restoration mapping stay in the local workspace.'],

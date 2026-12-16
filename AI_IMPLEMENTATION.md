@@ -33,7 +33,7 @@ Presidio supplies replace, mask, and redact operators. PrivacyShield supplies th
 
 ## Limitations
 
-English is the primary model language. The labeled Hindi rules cover some mixed Hindi-English inputs, while Hindi prose and transliterated names can be missed. Obfuscated contact values, free-form addresses, unusual identifier variants, and amounts without clear context can require manual review. Structural validation checks a format and checksum locally and cannot establish whether an identifier is issued or active. PDFium and the bundled RapidOCR models read image-only pages on the local CPU before the same Presidio pipeline scans the resulting text. [Document processing details](docs/DOCUMENT_PROCESSING.md)
+English is the primary model language. The labeled Hindi rules cover some mixed Hindi-English inputs, while Hindi prose and transliterated names can be missed. Obfuscated contact values, free-form addresses, unusual identifier variants, and amounts without clear context can require manual review. Structural validation checks a format and checksum locally and cannot establish whether an identifier is issued or active. PDFium renders image-only and hybrid pages in memory for Windows OCR (with RapidOCR CPU fallback) before the PrivacyShield detection pipeline scans the resulting text. [Document processing details](docs/DOCUMENT_PROCESSING.md)
 
 Implementation references are [analyzer](backend/app/analyzer.py), [patterns](backend/app/recognizers.py), [scores](backend/app/scoring.py), [mapping](backend/app/anonymize.py), and the [held-out evaluation](docs/EVALUATION_HELD_OUT.md).
 

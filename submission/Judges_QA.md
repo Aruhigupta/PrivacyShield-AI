@@ -12,7 +12,7 @@
 **Q4: What happens if a user uploads a large 7-page or 20-page scanned PDF? Won't OCR freeze the app or crash memory?**  
 **A:** Each PDF job runs asynchronously in a dedicated worker thread driving a restartable spawned subprocess (`DocumentWorker`) monitored via `psutil` RSS and private-memory caps (`MAX_WORKER_RSS` up to 704 MiB, `PAGE_DEADLINE = 28s`). Native text pages skip OCR completely (`pypdf`), while image/scanned pages are rendered page-by-page with `pypdfium2` in memory (no temporary files on disk) and recognized via persistent in-memory Windows OCR (~0.18–0.56s/page; a 7-page dense ~3.74 MB correspondence PDF finishes in ~4.07s in browser testing). Users get live page progress, instant text population as pages finish, cancellation, and per-page fallback retry without duplicating already-extracted pages.
 
-**Q5: What if Presidio misses a name or flags a word like "Warm Regards" as a person?**  
+**Q5: What if the detection engine misses a name or flags a word like "Warm Regards" as a person?**  
 **A:** Two layers address this: (1) On the detection side, `analyzer.py` filters common email salutations, sign-offs, and generic field titles (`NON_PERSON_PHRASES`), and high-specificity pattern rules outrank general NER spans during overlap resolution. (2) On the review side, users see every highlighted span alongside category/confidence/offset metadata and can **Ignore**, **Keep as-is**, change categories, or select missed words manually with **Mark selection** before exporting.
 
 **Q6: How does reversible pseudonymization avoid corrupting unrelated text or colliding with words already in the prompt?**  

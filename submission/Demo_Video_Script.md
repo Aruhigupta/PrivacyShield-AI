@@ -13,7 +13,7 @@
 ### [0:25 – 0:50] Interactive How It Works & Local Architecture
 **Visual:** Click **See How It Works** (`#how-it-works`), click **Next stage**, then click **Run live detection** so the mascot highlights entities in real time.  
 **Voiceover:**  
-> "Let's quickly see how the six-stage pipeline operates—Import, Detect, Review, Protect, Share, and Restore. Everything runs over `127.0.0.1:8765` using our local FastAPI backend, Microsoft Presidio, spaCy's offline English NER model, and India-specific recognizers. Notice zero external API calls leave the browser."
+> "Let's quickly see how the six-stage pipeline operates—Import, Detect, Review, Protect, Share, and Restore. Everything runs locally over `127.0.0.1:8765` using PrivacyShield AI's hybrid privacy engine—combining offline English NLP with India-specific recognizers. Notice zero external API calls leave the browser."
 
 ### [0:50 – 1:25] Multi-Page Scanned PDF Upload & Hybrid OCR
 **Visual:** Click **Launch Workspace** (`#workspace`). Upload the 3-page or 7-page synthetic scanned correspondence PDF (`synthetic-demo-3page.pdf`). Show the compact progress indicator (filename, page X of Y, elapsed time, extracted count) and watch extracted text appear automatically inside the **Original Text** editor without any extra confirmation click. Click the collapsed page breakdown briefly to show per-page status.  

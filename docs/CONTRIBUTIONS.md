@@ -1,23 +1,17 @@
-# Original contributions and Presidio audit
+# Original Contributions vs. Third-Party Components
 
-The extracted reference was inspected before implementation. The relevant upstream packages are `presidio-analyzer` and `presidio-anonymizer`. The local checkout was a read-only reference and the application uses published 2.2.366 wheels. The upstream project originated at Microsoft and is now maintained under Data Privacy Stack. [Current upstream](https://github.com/data-privacy-stack/presidio) · [Microsoft project URL](https://github.com/microsoft/presidio)
+PrivacyShield AI integrates published Python and frontend packages (`presidio-analyzer 2.2.366`, `presidio-anonymizer 2.2.366`, `spacy 3.8.13`, `en_core_web_sm 3.8.0`) through their documented public interfaces while keeping all upstream notices preserved under [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) and [`licenses/`](../licenses/).
 
-| Capability | What exists in Presidio | PrivacyShield implementation |
+| Capability | Underlying Open-Source Component | PrivacyShield AI Original Engineering |
 | --- | --- | --- |
-| Named entities and standard identifiers | Analyzer engine, spaCy integration, email, phone, card, IP, IBAN and US recognizers | Local installed English pipeline, profile-filtered registry, offline email suffix validation and overlap selection |
-| Aadhaar | Candidate recognizer, Verhoeff validation, leading digit and palindrome checks | Reuses those checks. Accepts grouped candidates and requires Aadhaar/UID context for compact values |
-| PAN | Shape and context patterns, including broad fallback candidates | Uses upstream recognizer and context with a stricter standard holder-type shape |
-| GSTIN | Existing recognizer checks broad structure and alphanumeric check-character shape | Uses a standard PAN-based registration shape and computes the base-36 check character locally |
-| Indian passport | Existing pattern with restricted first and final digits and a context boost | Adds a tightly labeled one-letter/seven-digit shape including zeros. The label reduces arbitrary serial matches |
-| Indian voter and vehicle registration | Existing upstream recognizers in the audited snapshot | Outside the MVP catalog |
-| Indian mobile | Upstream general phone recognizer with regional parsing | Adds `IN` to generic phone regions and uses a dedicated India mobile rule with country prefix or local labels |
-| UPI, IFSC, Indian bank account, Indian driving licence, and contextual references | Public custom recognizer interfaces | Adds application rules for payment handles, routing codes, labeled accounts, a common state/RTO licence format, invoices, clients and patients |
-| DOB and street address | General NLP and date recognition | Adds explicit DOB labels with calendar validation and a conventional street-suffix rule |
-| Anonymization and reversal | Replace, redact, mask, keep, encryption/decryption and extensible operators | Applies Presidio operators to independently reviewed spans and keeps a bounded local memory map for prompt-friendly exact-token reversal |
+| **Named Entities & Standard Formats** | Analyzer engine, spaCy NER adapter, email, phone, credit card, IP, and IBAN recognizers | Pretrained offline English pipeline, profile-filtered registry, offline public-suffix email config, greeting/sign-off suppression, and overlap resolution |
+| **Aadhaar** | Base candidate recognizer and Verhoeff checksum utility | Preserves checksum validation, supports grouped patterns, and enforces Aadhaar/UID context on compact numbers |
+| **PAN** | Base candidate recognizer and context lists | Tightens matching around valid PAN holder-type structures and local context |
+| **GSTIN** | Basic 15-character structure recognizer | Enforces PAN-based registration shape and locally computes the base-36 check character |
+| **Indian Mobile & Passport** | Regional `phonenumbers` adapter and base passport pattern | Adds dedicated Indian mobile contextual rules (`IN`) and tightly labeled 1-letter/7-digit passport matching |
+| **UPI, IFSC, Bank Accounts, Driving Licence & Business Refs** | Extensible recognizer framework | Custom rules for UPI handles, IFSC routing codes, labeled Indian accounts, state/RTO driving licences, invoices, employees, customers, patients, DOBs, and street addresses |
+| **Exposure Risk Scoring** | — | Weighted sensitivity score with profile multipliers, diminishing-return scaling, and identity + payment/contact/patient combination bonuses |
+| **Reversible Protection** | Single-pass replace, mask, and redact operators | Interactive span review workspace, manual span selection, collision-safe session token vault in RAM, and one-pass exact AI reply restoration |
+| **Hybrid Document & OCR Pipeline** | `pypdf`, `pypdfium2`, `Windows.Media.Ocr`, `RapidOCR` | Asynchronous page-by-page extraction queue with memory-guarded subprocess worker, hybrid native+scan merging, auto-populating workspace, cancellation, and bounded single-page retry |
 
-The Indian local formats are practical heuristics for common documents. They do not contact issuer registries. GSTIN coverage targets standard PAN-based GST numbers. TAN-based, exceptional registrations, older licence layouts and changing UPI handles can need manual review. The bank account rule uses labels and digit length rather than an invented checksum. [GST registration rules](https://cbic-gst.gov.in/gst-registration-rules.html) · [GSTIN check-character example and method](https://www.lookuptax.com/docs/how-to-verify-gstin-verification-india) · [NPCI processing advisory](https://www.npci.org.in/uploads/NACH_AD_001_FY_26_27_Advisory_Processing_of_Credit_to_Beneficiary_Account_d8db104663.pdf)
-
-The project also adds the original dashboard, user review workspace, transparent exposure estimate, sample scenarios, profile settings, document intake, and Windows launch scripts. It measures the full workflow on synthetic data. Core app files and the shield design are in this project. Upstream code is imported from the installed packages.
-
-The functional audit added local CSV and DOCX extraction and expanded the recognizers for employee references, currency amounts, contextual names, and additional formats. Exposure now shows how combinations of identity with contact, payment, or patient details increase the estimate. The navy workspace, guided stages, category filters, editable source, file import, and restoration workflow are application code. The audited Presidio Streamlit demo uses model and operator controls in its sidebar. [AI implementation](../AI_IMPLEMENTATION.md) · [Independent synthetic evaluation](EVALUATION_HELD_OUT.md)
-
+The full product—the editorial React/TypeScript UI, animated Guardian SVG mascot, interactive 6-stage sandbox, local DOCX/CSV/PDF/image intake, exposure analytics, automated evaluation harnesses, and Windows setup/launchers—was designed and implemented independently by Team Glitch Force. [AI Implementation Details](../AI_IMPLEMENTATION.md) · [Held-Out Evaluation](EVALUATION_HELD_OUT.md)

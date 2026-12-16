@@ -77,10 +77,10 @@ PrivacyShield AI delivers an offline, single-host privacy loop directly on `http
 
 - **Custom Text Input:** Rich editable prompt workspace supporting up to 40,000 characters with offline fictional scenarios.
 - **Multi-Format Document Upload:** Drag-and-drop or file browser support for `PDF`, `DOCX` (paragraphs + tables), `CSV`, `TXT`, `PNG`, and `JPEG` (up to 5 MB, 80 PDF pages, 25 MP images).
-- **Hybrid Page-by-Page PDF & Local OCR Pipeline:** Reads native PDF text per page via `pypdf`, triggers offline OCR (`Windows.Media.Ocr` with `RapidOCR` fallback) only on scanned or hybrid image pages, isolates OCR inside a memory-guarded worker subprocess, auto-populates pages live in page order, and supports cancellation and single-page retry without duplicating text.
-- **Hybrid AI Sensitive Data Detection:** Combines pretrained `en_core_web_sm` NER via Microsoft Presidio with pattern-based recognizers.
-- **India-Specific & Enterprise Recognizers:** Supports Aadhaar (Verhoeff checksum), PAN (stricter holder-type pattern), GSTIN (base-36 check character), Indian mobile numbers, UPI IDs, IFSC codes, labeled Indian bank accounts, Indian passports, Indian driving licences, street addresses, calendar-validated DOBs, Devanagari/English labeled names, plus employee, customer, invoice, patient IDs, and currency amounts.
-- **Contextual Validation:** Suppresses common email greetings/sign-offs (`Warm Regards`, `Customer Support`, `Yours Sincerely`) from `PERSON` spans and prevents false positives on standalone numbers.
+- **Hybrid Page-by-Page PDF & Local OCR Pipeline:** Reads native PDF text per page first, triggers offline OCR only on scanned or hybrid image pages inside a memory-guarded worker subprocess, auto-populates pages live in source order, and supports cancellation and single-page retry without duplicating text.
+- **Hybrid AI Sensitive Data Detection:** Combines pretrained English named-entity recognition with deterministic pattern-based recognizers.
+- **India-Specific & Enterprise Recognizers:** Supports Aadhaar (Verhoeff checksum), PAN (holder-type validation), GSTIN (base-36 check character), Indian mobile numbers, UPI IDs, IFSC codes, labeled Indian bank accounts, Indian passports, Indian driving licences, street addresses, calendar-validated DOBs, Devanagari/English labeled names, plus employee, customer, invoice, patient IDs, and currency amounts.
+- **Contextual Validation:** Suppresses common email greetings and sign-offs (`Warm Regards`, `Customer Support`, `Yours Sincerely`) from `PERSON` spans and prevents false positives on standalone numbers.
 - **Privacy Exposure Scoring:** Computes Before vs. After exposure (0–100) from entity weights, profile multipliers, square-root repetition scaling, and identity + payment/contact/patient co-occurrence bonuses.
 - **Interactive Detection Review & Manual Selection:** Inspect confidence/category/source offsets, re-categorize entities, mark missed words manually (**Mark selection**), **Ignore** false positives, or mark items **Keep as-is**.
 - **Privacy Profiles:** Built-in `General`, `Healthcare`, `Finance`, and `Business` profiles plus customizable threshold, categories, and default operators.
@@ -102,17 +102,17 @@ PrivacyShield AI delivers an offline, single-host privacy loop directly on `http
 | **Pretrained NER Model** | spaCy & `en_core_web_sm` *(no custom training)* | `3.8.13` / `3.8.0` | Offline English pipeline (`tok2vec`, `tagger`, `parser`, `lemmatizer`, `ner`) |
 | **PDF & OCR Stack** | `pypdf`, `pypdfium2`, `Windows.Media.Ocr`, `RapidOCR`, `ONNX Runtime`, `Pillow`, `psutil` | `6.8.0` / `5.15.2` / WinRT / `1.4.4` / `1.32.0` / `12.2.0` / `7.2.2` | Native PDF text reading, in-memory PDF rendering, WinRT primary OCR + CPU ONNX fallback, RSS caps |
 | **Domain / Phone Helpers** | `phonenumbers`, `tldextract` | `9.0.45` / `5.4.0` | Regional phone validation & offline email suffix checks (network fetch disabled) |
-| **Automated Testing** | `pytest`, Playwright (Microsoft Edge) | `9.0.2` / `1.58.2` | 54 backend tests, 2 evaluation datasets, 12 browser E2E tests |
+| **Automated Testing** | `pytest`, Playwright | `9.0.2` / `1.58.2` | 54 backend tests, 2 evaluation datasets, 12 browser E2E tests |
 
-> **Pretrained Inference vs. Custom Algorithms:** PrivacyShield AI **has performed zero custom neural model training or fine-tuning**. General named entities (`PERSON`, `GPE`/`LOC`, `DATE`/`TIME`) come from the unmodified pretrained `en_core_web_sm 3.8.0` pipeline via Presidio's `SpacyNlpEngine`. All India-specific rules, contextual validation filters, greeting suppression, overlap priority logic, risk scoring formulas, reversible token management, and hybrid OCR worker management are deterministic algorithms authored in Python by Team Glitch Force.
+> **Pretrained Inference vs. Original Algorithms:** PrivacyShield AI **has performed zero custom neural model training or fine-tuning**. General named entities (`PERSON`, `GPE`/`LOC`, `DATE`/`TIME`) come from the unmodified pretrained `en_core_web_sm 3.8.0` pipeline loaded via Presidio's `SpacyNlpEngine`. All India-specific rules, contextual validation filters, greeting suppression, overlap priority logic, risk scoring formulas, reversible token management, and hybrid OCR worker management are deterministic algorithms authored in Python by Team Glitch Force.
 
 ### Architecture Diagram
 ```mermaid
 flowchart TD
     UI["React 19 + TypeScript UI (127.0.0.1:8765)"] -->|"Local JSON / Binary Stream"| API["FastAPI Loopback Server"]
     API -->|"Text / Extracted Content"| Hybrid["Hybrid Detection Pipeline"]
-    Hybrid -->|"SpacyNlpEngine"| NLP["Pretrained spaCy en_core_web_sm 3.8.0"]
-    Hybrid -->|"Presidio PatternRecognizer"| Rules["Predefined + Custom Indian / Context Rules"]
+    Hybrid -->|"NER Adapter"| NLP["Pretrained spaCy en_core_web_sm 3.8.0"]
+    Hybrid -->|"PatternRecognizer Rules"| Rules["Predefined + Custom Indian / Context Rules"]
     Rules -->|"Overlap Resolution & Scoring"| Score["Exposure Score (0-100) + Reviewed Spans"]
     API -->|"Background PDF/Image Jobs"| Worker["Isolated DocumentWorker Subprocess (psutil RSS Cap)"]
     Worker -->|"Native Text Check"| Native["pypdf Text Layer"]
@@ -133,19 +133,19 @@ flowchart LR
 
 ---
 
-## 7. Original Contributions vs. Microsoft Presidio
+## 7. Original Contributions
 
-| Capability | Provided by Open-Source Dependencies | Engineered by Team Glitch Force |
+| Capability | Open-Source Foundation | Original Engineering by Team Glitch Force |
 |---|---|---|
-| **NER & Operators** | `presidio-analyzer` / `anonymizer`, `spacy` (`en_core_web_sm`), `replace` / `mask` / `redact` | Full-stack web app, category allow-lists, exact code-point offset alignment, overlap priority rules |
-| **Indian & Enterprise Identifiers** | Upstream Aadhaar Verhoeff math, base PAN/email/credit-card/IP patterns | Stricter PAN pattern, GSTIN base-36 checksum validator, UPI, IFSC, labeled bank accounts, Indian mobile, passport, driving licence, DOB calendar check, street address, Devanagari/English labeled names, employee/customer/invoice/patient IDs, currency amounts |
-| **Contextual Accuracy** | Default Presidio lemma context enhancer | Greeting/sign-off filter (`NON_PERSON_PHRASES`), exact word-bounded repeat propagation, profile-driven filtering |
+| **NER & Operators** | Underlying `presidio-analyzer` / `anonymizer` interfaces, `en_core_web_sm`, base operators | Full-stack web app, category allow-lists, exact code-point offset alignment, overlap priority rules |
+| **Indian & Enterprise Identifiers** | Base Aadhaar Verhoeff math and starter format helpers | Stricter PAN structure, GSTIN base-36 checksum validator, UPI, IFSC, labeled bank accounts, Indian mobile, passport, driving licence, DOB calendar check, street address, Devanagari/English labeled names, employee/customer/invoice/patient IDs, currency amounts |
+| **Contextual Accuracy** | Default lemma context enhancer | Greeting/sign-off filter (`NON_PERSON_PHRASES`), exact word-bounded repeat propagation, profile-driven filtering |
 | **Privacy Risk Scoring** | — | Weighted sensitivity + profile multipliers + square-root diminishing returns + co-occurrence combination bonuses (Before vs. After) |
-| **Reversible Workflow** | Single-shot encryption/placeholder primitives | Bounded RAM-only UUID vault, collision avoidance, 30-min idle expiry, atomic one-pass exact restoration, modified-token warnings |
+| **Reversible Workflow** | Single-shot replace/mask/redact primitives | Bounded RAM-only UUID vault, collision avoidance, 30-min idle expiry, atomic one-pass exact restoration, modified-token warnings |
 | **Document & Hybrid OCR** | `pypdf`, `pypdfium2`, `Windows.Media.Ocr`, `RapidOCR` | Asynchronous job manager, isolated restartable worker subprocess with RSS guards, hybrid native+image merging, auto-populated live editor, cancel & single-page fallback retry |
 | **User Experience** | — | Dual-mode editorial UI, animated Guardian SVG mascot, interactive 6-stage sandbox, offline synthetic examples, setup/launch scripts |
 
-Full third-party license attribution is maintained in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md), and [`licenses/`](licenses/).
+See [`docs/CONTRIBUTIONS.md`](docs/CONTRIBUTIONS.md) for a detailed module breakdown.
 
 ---
 
@@ -156,7 +156,7 @@ Full third-party license attribution is maintained in [`THIRD_PARTY_NOTICES.md`]
 - **Git:** Git 2.x for Windows ([git-scm.com](https://git-scm.com/download/win))
 - **Python:** **Python 3.12 x64** with the `py` launcher enabled during installation ([python.org/downloads/windows](https://www.python.org/downloads/windows/))
 - **Node.js & npm:** **Node.js 22.12 LTS or later** with `npm` ([nodejs.org](https://nodejs.org/))
-- **Browser:** Microsoft Edge (standard on Windows 10/11; also used for Playwright E2E checks)
+- **Browser:** Standard modern desktop browser on Windows (Edge is used for automated E2E tests)
 - **Internet Access:** Needed **only once during initial setup** to install pip wheels, the `en_core_web_sm` spaCy wheel, and npm packages. After setup completes, PrivacyShield AI runs 100% offline.
 
 ### Quick Start (Recommended One-Step Scripts)
@@ -174,7 +174,7 @@ START_PRIVACYSHIELD.bat
 
 ```powershell
 # 1. Clone the repository and enter the PrivacyShield-AI folder
-git clone <your-repository-url>
+git clone https://github.com/dev2839/PrivacyShield-AI.git
 cd PrivacyShield-AI
 
 # 2. Verify prerequisites
@@ -295,7 +295,7 @@ All results below were verified on Windows 11 x64 (`Python 3.12.6`, `Presidio 2.
 Push-Location frontend; npm.cmd run test:e2e; Pop-Location
 ```
 - **Backend Test Suite:** **54/54 passed** (`pytest`, `22.57s`).
-- **Browser End-to-End Suite:** **12/12 passed** (`Playwright + Microsoft Edge`, `1.2m`), verifying zero outbound HTTP requests beyond `http://127.0.0.1:8765`.
+- **Browser End-to-End Suite:** **12/12 passed** (`Playwright`, `1.2m`), verifying zero outbound HTTP requests beyond `http://127.0.0.1:8765`.
 - **Methodology & Limitations:** Synthetic prompts evaluate precision/recall accurately against curated fixtures, not real-world enterprise distributions; OCR quality depends on print clarity and resolution, so manual review remains essential.
 
 ---

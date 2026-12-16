@@ -19,10 +19,10 @@ const stats = [
 ]
 
 const technology = [
-  { name: 'Extract', heading: 'Read the document on this device', body: 'Text, CSV and DOCX use local parsers. PDFs try embedded text page by page. PDFium renders pages that need OCR, and RapidOCR reads their images locally with ONNX Runtime.' },
-  { name: 'Detect', heading: 'Combine language and identifier signals', body: 'spaCy en_core_web_sm 3.8.0 identifies names, places and dates. Presidio 2.2.366 and PrivacyShield rules add emails, phones, payments and Indian identifiers including Aadhaar, PAN and GSTIN.' },
-  { name: 'Validate', heading: 'Check context and explain exposure', body: 'Presidio starts spaCy matches at a default confidence of 0.85. Pattern recognizers start from rule-specific scores. Context and checksums can raise a match score or reject an invalid identifier. Exposure weights reviewed categories, repeats and combinations.' },
-  { name: 'Protect', heading: 'Apply the user’s decisions', body: 'Review, ignore or mark values before exporting. Presidio executes the selected transformations. PrivacyShield assigns stable, category-specific placeholders and keeps a mapping in memory for this session.' },
+  { name: 'Extract', heading: 'Read the document on this device', body: 'Text, CSV and DOCX use local parsers. PDFs try embedded text page by page. PDFium renders scanned pages and local OCR reads them offline on CPU.' },
+  { name: 'Detect', heading: 'Combine language and identifier signals', body: 'Pretrained English NLP identifies names, places and dates, while built-in and India-specific pattern rules detect emails, phones, payments, Aadhaar, PAN and GSTIN.' },
+  { name: 'Validate', heading: 'Check context and explain exposure', body: 'Language matches start at a default confidence of 0.85 and pattern rules start from rule-specific scores. Context and checksums raise valid matches or reject invalid IDs. Exposure weights categories, repeats and combinations.' },
+  { name: 'Protect', heading: 'Apply the user’s decisions', body: 'Review, ignore or mark values before exporting. PrivacyShield applies the selected transformations, assigns stable category-specific placeholders, and keeps the mapping in memory for this session.' },
   { name: 'Restore', heading: 'Resolve unchanged placeholders locally', body: 'Exact tokens in a pasted reply recover their originals from the same session. The user shares and retrieves the AI text. The document pipeline and detector run locally without an online language model.' },
 ]
 
@@ -130,7 +130,7 @@ export function Landing({ launch, liveExample, load, catalog, local }: {
             {technology.map((item, index) => <button key={item.name} aria-pressed={index === tech} onClick={() => setTech(index)}>{item.name}<ArrowRight size={15} /></button>)}
           </nav><div className="tech-detail" key={tech}><h3>{technology[tech].heading}</h3><p>{technology[tech].body}</p></div></div>
           <div className="evaluation-line"><div><strong>89.08% F1</strong><span>Exact spans · 60 held-out synthetic prompts</span></div><div><strong>42 of 42</strong><span>Exact round trips with unchanged tokens</span></div>
-            <p>Presidio supplies the recognizer framework and transformations. PrivacyShield adds OCR, India-focused rules, interactive review, scoring and session restoration. The detector uses the published spaCy model as supplied. Results describe the synthetic test set.</p></div>
+            <p>Open-source Presidio (MIT) provides the underlying recognizer framework and transformation operators alongside spaCy en_core_web_sm. PrivacyShield AI adds OCR, India-focused rules, interactive review, exposure scoring and session restoration. Results describe the synthetic test set.</p></div>
         </section>
         <section className="story-section demo-sector"><div><p className="story-eyebrow">Try a sample</p><h2>Open a fictional document.</h2></div><div className="demo-links">{examples.map(item => <button key={item.id} onClick={() => load(item.id)}>{item.title} <ArrowRight size={15} /></button>)}</div></section>
       </div>
